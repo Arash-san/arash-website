@@ -619,19 +619,22 @@ async function renderResult(id, shared = false) {
     const box = h('div', { class: 'transcript' });
     const EW = (A.intonation && A.intonation.words) || []; let wi = 0, anyEm = false;
     if (!t.word_count) box.append(h('span', { class: 'muted' }, 'No words were recognised.'));
+    // every filler the Filler words card counts is marked here too: um, uh, ... and the two words of "you know"
+    const cleanW = w => w.w.toLowerCase().replace(/[^a-z']/g, ''), flat = t.segments.flatMap(sg => sg.words).map(cleanW);
+    const isFill = flat.map((c, i) => FILL.has(c) || (c === 'you' && flat[i + 1] === 'know') || (c === 'know' && flat[i - 1] === 'you'));
     t.segments.forEach(sg => {
       const p = h('p', { style: 'margin:0 0 6px' });
       sg.words.forEach(w => {
-        const clean = w.w.toLowerCase().replace(/[^a-z']/g, ''), ew = EW[wi++], em = ew && !FILL.has(clean) ? shownEm(ew.em) : 0;
+        const fill = isFill[wi], ew = EW[wi++], em = ew && !fill ? shownEm(ew.em) : 0;
         if (em) anyEm = true;
-        const s = h('span', { class: 'w' + (FILL.has(clean) ? ' filler' : '') + (em ? ' e' + em : ''), title: em ? emTitle(ew) : null, onclick: () => { audio.currentTime = w.s; audio.play(); } }, w.w);
+        const s = h('span', { class: 'w' + (fill ? ' filler' : '') + (em ? ' e' + em : ''), title: em ? emTitle(ew) : fill ? 'Filler word' : null, onclick: () => { audio.currentTime = w.s; audio.play(); } }, w.w);
         words.push({ s: w.s, e: w.e, el: s }); p.append(s, ' ');
       });
       box.append(p);
     });
     trBox.replaceChildren(head, box, h('p', { class: 'muted small tr-legend' },
       anyEm ? h('span', {}, h('b', { class: 'lg-e2' }, 'Bold'), ' heavily emphasized') : null,
-      Object.keys(t.fillers || {}).length ? h('span', {}, h('span', { class: 'chip lv-ok' }, 'um'), ' filler word') : null));
+      isFill.some(Boolean) ? h('span', {}, h('span', { class: 'chip lv-ok' }, 'um'), ' filler word') : null));
   }
   ticks.push(t => {
     if (!words.length) return; let lo = 0, hi = words.length - 1, idx = -1;
