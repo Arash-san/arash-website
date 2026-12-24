@@ -1,9 +1,9 @@
 // A phone: join, pick a critter, then lie on the table as a board full of critters to grab.
-import { Net } from './net.js?v=391941a6db';
-import { CHARS, CHAR_BY_ID, charSVG } from './chars.js?v=391941a6db';
-import { $, esc, logo } from './main.js?v=391941a6db';
-import { sfx, unlockAudio } from './audio.js?v=391941a6db';
-import { burst, confetti } from './fx.js?v=391941a6db';
+import { Net } from './net.js?v=b7b674676d';
+import { CHARS, CHAR_BY_ID, charSVG } from './chars.js?v=b7b674676d';
+import { $, esc, logo } from './main.js?v=b7b674676d';
+import { sfx, unlockAudio } from './audio.js?v=b7b674676d';
+import { burst, confetti } from './fx.js?v=b7b674676d';
 
 const POINTS = { normal: 1, gold: 3, fake: -2 };
 let net;

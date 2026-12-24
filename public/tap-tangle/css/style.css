@@ -136,7 +136,9 @@ b.evil, .evil { color: #ff5a6e; }
 .crowns { margin-right: 3px; }
 .kick { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--ink); background: var(--cream); color: var(--ink); font-weight: 700; opacity: 0; transition: opacity .2s; }
 .pcard:hover .kick { opacity: 1; }
-.empty-hint { margin: auto; font-size: 24px; opacity: .7; animation: bob 2.5s ease-in-out infinite; }
+.empty-hint { margin: auto; font-size: 24px; text-align: center; }
+.empty-hint > div:last-child { opacity: .75; }
+.empty-hint .parade-item { width: clamp(56px, 5vw, 92px); }
 .start-panel { display: grid; grid-template-columns: 1fr minmax(280px, 360px); gap: 18px; align-items: stretch; }
 .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .rule { background: rgba(255,255,255,.06); border-radius: 18px; padding: 10px 12px; font-size: clamp(13px, 1vw, 16px); line-height: 1.3; display: flex; flex-direction: column; gap: 6px; }

@@ -1,9 +1,9 @@
 // The big screen: QR code and lobby, the live scoreboard, the podium.
-import { Net } from './net.js?v=391941a6db';
-import { CHAR_BY_ID, charSVG } from './chars.js?v=391941a6db';
-import { $, esc, logo } from './main.js?v=391941a6db';
-import { sfx, unlockAudio, startMusic, stopMusic, isMuted, setMuted } from './audio.js?v=391941a6db';
-import { confetti } from './fx.js?v=391941a6db';
+import { Net } from './net.js?v=b7b674676d';
+import { CHAR_BY_ID, charSVG } from './chars.js?v=b7b674676d';
+import { $, esc, logo, parade } from './main.js?v=b7b674676d';
+import { sfx, unlockAudio, startMusic, stopMusic, isMuted, setMuted } from './audio.js?v=b7b674676d';
+import { confetti } from './fx.js?v=b7b674676d';
 
 let net;
 let room = null; // {code, hostKey}
@@ -97,7 +97,7 @@ function renderLobby() {
       <section class="players-panel">
         <div class="players-head"><h2>Critters in the room <span id="pcount" class="pill"></span></h2><span class="hint" id="extraHint"></span></div>
         <div class="player-grid" id="pgrid"></div>
-        <div class="empty-hint" id="emptyHint">Waiting for players… scan the code with your phone camera!</div>
+        <div class="empty-hint" id="emptyHint">${parade(10)}<div>Waiting for players… scan the code with your phone camera!</div></div>
       </section>
       <section class="start-panel">
         <div class="rules">
@@ -143,6 +143,7 @@ function updateLobby() {
   const ps = lobby.players;
   $('#pcount').textContent = `${ps.length} / 20`;
   $('#emptyHint').hidden = ps.length > 0;
+  g.hidden = ps.length === 0;
   $('#extraHint').textContent = lobby.extras ? `+ ${lobby.extras} extra board${lobby.extras > 1 ? 's' : ''}` : '';
   g.classList.toggle('dense', ps.length > 10);
   const have = new Map([...g.children].map((el) => [el.dataset.pid, el]));
