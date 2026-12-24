@@ -1,0 +1,1 @@
+{ "name": "Tap Tangle", "short_name": "Tap Tangle", "start_url": "./", "display": "standalone", "background_color": "#1a0f2e", "theme_color": "#1a0f2e", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
