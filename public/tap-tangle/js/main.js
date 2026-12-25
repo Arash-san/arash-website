@@ -1,6 +1,6 @@
 // Entry point: the landing page, and routing to the host screen or a phone.
-import { CHARS, charSVG } from './chars.js?v=b7b674676d';
-import { unlockAudio } from './audio.js?v=b7b674676d';
+import { CHARS, charSVG } from './chars.js?v=45afa012fa';
+import { unlockAudio } from './audio.js?v=45afa012fa';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,8 +64,8 @@ function landing() {
 }
 
 const q = new URLSearchParams(location.search);
-if (q.has('host')) import('./host.js?v=b7b674676d').then((m) => m.startHost());
-else if (q.has('join')) import('./player.js?v=b7b674676d').then((m) => m.startPlayer(q.get('join'), false));
-else if (q.has('board')) import('./player.js?v=b7b674676d').then((m) => m.startPlayer(q.get('board'), true));
+if (q.has('host')) import('./host.js?v=45afa012fa').then((m) => m.startHost());
+else if (q.has('join')) import('./player.js?v=45afa012fa').then((m) => m.startPlayer(q.get('join'), false));
+else if (q.has('board')) import('./player.js?v=45afa012fa').then((m) => m.startPlayer(q.get('board'), true));
 else landing();
 window.__ready = true;

@@ -1,9 +1,9 @@
 // The big screen: QR code and lobby, the live scoreboard, the podium.
-import { Net } from './net.js?v=b7b674676d';
-import { CHAR_BY_ID, charSVG } from './chars.js?v=b7b674676d';
-import { $, esc, logo, parade } from './main.js?v=b7b674676d';
-import { sfx, unlockAudio, startMusic, stopMusic, isMuted, setMuted } from './audio.js?v=b7b674676d';
-import { confetti } from './fx.js?v=b7b674676d';
+import { Net } from './net.js?v=45afa012fa';
+import { CHAR_BY_ID, charSVG } from './chars.js?v=45afa012fa';
+import { $, esc, logo, parade } from './main.js?v=45afa012fa';
+import { sfx, unlockAudio, startMusic, stopMusic, isMuted, setMuted } from './audio.js?v=45afa012fa';
+import { confetti } from './fx.js?v=45afa012fa';
 
 let net;
 let room = null; // {code, hostKey}

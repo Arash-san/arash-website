@@ -1,9 +1,9 @@
 // A phone: join, pick a critter, then lie on the table as a board full of critters to grab.
-import { Net } from './net.js?v=b7b674676d';
-import { CHARS, CHAR_BY_ID, charSVG } from './chars.js?v=b7b674676d';
-import { $, esc, logo } from './main.js?v=b7b674676d';
-import { sfx, unlockAudio } from './audio.js?v=b7b674676d';
-import { burst, confetti } from './fx.js?v=b7b674676d';
+import { Net } from './net.js?v=45afa012fa';
+import { CHARS, CHAR_BY_ID, charSVG } from './chars.js?v=45afa012fa';
+import { $, esc, logo } from './main.js?v=45afa012fa';
+import { sfx, unlockAudio } from './audio.js?v=45afa012fa';
+import { burst, confetti } from './fx.js?v=45afa012fa';
 
 const POINTS = { normal: 1, gold: 3, fake: -2 };
 let net;
@@ -68,6 +68,7 @@ export function startPlayer(c, asExtra) {
   // no zooming, no long press menus while playing
   document.addEventListener('contextmenu', (e) => { if (screen === 'play') e.preventDefault(); });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
+  setupFullscreen();
   screen = '';
   $('#app').innerHTML = `<div class="phone-loading">${logo('small')}<p>Connecting to room <b>${esc(code)}</b>…</p></div>`;
 }
@@ -79,6 +80,67 @@ async function keepAwake() {
     wake = 'on';
     l.addEventListener('release', () => { wake = 'lost'; });
   } catch { wake = 'lost'; }
+}
+
+// ------------------------------------------------------------------ full screen
+// Browsers allow full screen only from a tap, so it starts with "Join" and comes back on the
+// next tap of a round if the system dropped it. Leaving it with the button turns that off.
+const FS_ICON_IN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+const FS_ICON_OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+const fsCan = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const fsWanted = () => localStorage.getItem('tt-fs') !== 'off';
+
+function enterFS() {
+  if (!fsCan() || fsOn()) return;
+  const el = document.documentElement;
+  const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.();
+  // a phone lying flat flips between portrait and landscape: hold it in portrait where allowed
+  Promise.resolve(p).then(() => window.screen.orientation?.lock?.('portrait').catch(() => {}), () => {});
+}
+
+function exitFS() {
+  try { window.screen.orientation?.unlock?.(); } catch {}
+  (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+}
+
+function setupFullscreen() {
+  if (standalone()) return; // opened from the home screen: already full screen
+  const b = document.createElement('button');
+  b.className = 'fs-btn';
+  b.id = 'fsBtn';
+  b.setAttribute('aria-label', 'Full screen');
+  document.body.appendChild(b);
+  const sync = () => {
+    b.innerHTML = fsOn() ? FS_ICON_OUT : FS_ICON_IN;
+    b.setAttribute('aria-label', fsOn() ? 'Leave full screen' : 'Full screen');
+  };
+  sync();
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+  b.onclick = () => {
+    if (!fsCan()) return fsHelp();
+    if (fsOn()) { localStorage.setItem('tt-fs', 'off'); exitFS(); }
+    else { localStorage.removeItem('tt-fs'); enterFS(); }
+  };
+  // pointerup counts as a user tap for the Fullscreen API (pointerdown from a finger does not)
+  document.addEventListener('pointerup', () => {
+    if (fsWanted() && me && (screen === 'countdown' || screen === 'play')) enterFS();
+  }, { capture: true });
+}
+
+function fsHelp() {
+  // iPhone Safari has no full screen for web pages; a home screen icon opens without browser bars
+  const sheet = document.createElement('div');
+  sheet.className = 'sheet';
+  sheet.innerHTML = `<div class="sheet-card fs-help"><h3>Full screen on iPhone</h3>
+    <p>Safari can't hide its bars for a web page. For a full screen board:</p>
+    <ol><li>Tap the <b>Share</b> button <span class="fs-share">⬆︎</span></li><li>Choose <b>Add to Home Screen</b></li><li>Open <b>Tap Tangle</b> from your home screen and type the room code <b>${esc(code)}</b></li></ol>
+    <div class="sheet-actions"><button class="btn btn-pink" id="fsOk">Got it</button></div></div>`;
+  document.body.appendChild(sheet);
+  $('#fsOk').onclick = () => sheet.remove();
+  sheet.onclick = (e) => { if (e.target === sheet) sheet.remove(); };
 }
 
 function toast(msg) {
@@ -141,6 +203,7 @@ function renderJoin() {
     if (!name) { $('#nameIn').focus(); $('#nameIn').classList.add('shake'); setTimeout(() => $('#nameIn').classList.remove('shake'), 500); return; }
     if (!chosen) return toast('Pick a critter first');
     keepAwake();
+    if (fsWanted()) enterFS();
     $('#joinBtn').disabled = true;
     net.send({ t: 'join', code, name, char: chosen });
   };
@@ -224,7 +287,7 @@ function changeCritter() {
 function renderExtraIntro() {
   screen = 'extra-intro';
   $('#app').innerHTML = `<main class="phone-simple">${logo('small')}<h2>Extra board</h2><p>This device joins room <b>${esc(code)}</b> as an extra board: no critter of its own, just more places for critters to pop up. Great for tablets!</p><button class="btn btn-yellow" id="exBtn">Use as extra board</button><a class="pj-extra" href="?join=${esc(code)}">No, I want to play</a></main>`;
-  $('#exBtn').onclick = () => { unlockAudio(); keepAwake(); screen = 'extra-wait'; net.send({ t: 'join', code, extra: true }); };
+  $('#exBtn').onclick = () => { unlockAudio(); keepAwake(); if (fsWanted()) enterFS(); screen = 'extra-wait'; net.send({ t: 'join', code, extra: true }); };
 }
 
 function renderExtraWait() {
