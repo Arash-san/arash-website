@@ -22,9 +22,11 @@
     --seg:rgba(155,143,255,.07); --pause:rgba(242,185,59,.16);
   }
 }
+/* Persian transcripts and prompts; the browser only loads the file when a page shows Persian letters */
+@font-face{font-family:"Vazirmatn";src:url("vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
 *{box-sizing:border-box}
 html{color-scheme:light dark;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans","Vazirmatn",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
 a{color:var(--accent)}
 button{font:inherit;color:inherit}
 h1,h2,h3,p{margin:0}
@@ -79,6 +81,12 @@ textarea{width:100%;min-height:90px;resize:vertical}
 .hero{text-align:center;padding:42px 24px 36px;position:relative;overflow:hidden}
 .hero h1{font-size:clamp(28px,5vw,42px)}
 .hero p.lead{color:var(--muted);font-size:18px;max-width:520px;margin:10px auto 0}
+.lang-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.hero .lang-row{margin-top:24px}
+.lang-switch{display:inline-flex;padding:4px;gap:4px;border-radius:14px;background:var(--panel-2)}
+.lang-switch button{border:0;background:none;border-radius:11px;min-height:40px;padding:0 16px;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.lang-switch button:hover{color:var(--ink)}
+.lang-switch button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
 .rec-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:30px}
 .rec-btn{position:relative;width:132px;height:132px;border-radius:50%;border:0;background:var(--rec);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 30px color-mix(in srgb,var(--rec) 35%,transparent);transition:transform .15s}
 .rec-btn:hover{transform:scale(1.04)}
@@ -286,6 +294,10 @@ dialog h2{margin-bottom:6px}
 :root{--em-slight:color-mix(in srgb,var(--accent) 38%,var(--panel));--em-none:var(--line)}
 .transcript .w.e2{font-weight:800}
 .lg-e2{color:var(--ink);font-weight:800}
+/* Persian: right to left, a little larger because the letters are small for their size */
+.transcript.fa{font-size:18px;line-height:2.15;text-align:right;padding:0 2px 0 6px}
+.mel-words[dir="rtl"] .mw{font-size:18px}
+.prompt [dir="rtl"]{font-size:18px;line-height:1.9;text-align:right}
 .tr-legend{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 .mw.e0{font-weight:500;color:color-mix(in srgb,var(--ink) 72%,var(--panel))}
 .mw.e2{font-weight:800;background:var(--accent-soft)}

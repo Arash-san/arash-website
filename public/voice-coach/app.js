@@ -101,6 +101,22 @@ function toast(msg, action, ms = 4200) {
   $('#toasts').append(t); setTimeout(() => t.remove(), ms); return t;
 }
 
+/* ---------------- spoken language ---------------- */
+// The language of the next recording or upload. The page itself stays in English.
+const LANG = { en: 'English', fa: 'Persian' };
+let spoken = 'en';
+try { if (LANG[localStorage.getItem('vc_lang')]) spoken = localStorage.getItem('vc_lang'); } catch (e) { }
+function langSwitch(label, onchange) {
+  const box = h('div', { class: 'lang-switch', role: 'group', 'aria-label': label });
+  const paint = () => box.replaceChildren(...Object.keys(LANG).map(k => h('button', { type: 'button', 'aria-pressed': k === spoken ? 'true' : 'false', onclick: () => {
+    if (k === spoken) return;
+    spoken = k; try { localStorage.setItem('vc_lang', k); } catch (e) { }
+    paint(); onchange && onchange(k);
+  } }, k === 'fa' ? ['Persian ', h('span', { lang: 'fa' }, 'فارسی')] : LANG[k])));
+  paint();
+  return h('div', { class: 'lang-row' }, h('span', { class: 'muted small' }, label), box);
+}
+
 /* ---------------- theme ---------------- */
 function paintThemeBtn() { const dark = css('--bg') === '#14131b'; $('#themeBtn').replaceChildren(icon(dark ? 'sun' : 'moon', 20)); }
 (function () {
@@ -143,8 +159,9 @@ if (SHARE && PUBLIC) { const b = document.querySelector('.brand'); if (b) b.setA
 /* ---------------- upload with progress (button, drag & drop) ---------------- */
 function uploadFiles(files, extra = {}) {
   files = [...files].filter(f => f.size);
+  extra = Object.assign({ lang: spoken }, extra);
   if (!files.length) return Promise.resolve([]);
-  const bar = h('i'), t = h('div', { class: 'toast' }, `Uploading ${files.length > 1 ? files.length + ' files' : '“' + files[0].name + '”'}`, h('div', { class: 'bar' }, bar));
+  const bar = h('i'), t = h('div', { class: 'toast' }, `Uploading ${files.length > 1 ? files.length + ' files' : '“' + files[0].name + '”'}${extra.lang === 'en' ? '' : ' as ' + LANG[extra.lang]}`, h('div', { class: 'bar' }, bar));
   $('#toasts').append(t);
   return new Promise(res => {
     const fd = new FormData(); files.forEach(f => fd.append('files', f)); Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
@@ -200,7 +217,7 @@ function recItem(r, opts = {}) {
     opts.select ? h('input', { type: 'checkbox', 'aria-label': 'Select ' + r.title, checked: opts.selected, onclick: e => { e.stopPropagation(); }, onchange: e => opts.select(r.id, e.target.checked) }) : null,
     cv,
     h('div', { class: 'main' }, h('div', { class: 't' }, r.title), h('div', { class: 'sub' }, busy ? [h('span', { class: 'spin', style: 'width:12px;height:12px;vertical-align:-1px;margin-right:6px' }), sub] : sub)),
-    h('div', { class: 'chips' }, s && s.labels.pace && !busy ? levelChip({ label: s.labels.pace.label + ' pace', level: s.labels.pace.level }) : null, r.shared ? h('span', { class: 'chip lv-none' }, icon('link', 13), 'Shared') : null));
+    h('div', { class: 'chips' }, s && s.labels.pace && !busy ? levelChip({ label: s.labels.pace.label + ' pace', level: s.labels.pace.level }) : null, r.lang === 'fa' ? h('span', { class: 'chip lv-none' }, 'Persian') : null, r.shared ? h('span', { class: 'chip lv-none' }, icon('link', 13), 'Shared') : null));
   requestAnimationFrame(() => drawMiniWave(cv, r.thumb));
   return el;
 }
@@ -237,6 +254,16 @@ const PROMPTS = [
   'Open a class presentation: say what the topic is and why it matters.',
   'Read aloud: “The morning train was late again, so Maya bought a coffee and watched the platform fill up. A man with a bright yellow umbrella was arguing with a pigeon about a sandwich. By the time the train arrived, half the crowd was laughing, and nobody seemed to mind the delay any more.”',
 ];
+const PROMPTS_FA = [
+  'صبح امروزتان را از لحظه‌ای که بیدار شدید تعریف کنید.',
+  'از جایی بگویید که دوست دارید ببینید، و بگویید چرا.',
+  'طرز پختن غذایی را که دوست دارید، قدم به قدم توضیح دهید.',
+  'از فیلم، کتاب یا سریالی بگویید که تازگی دیده یا خوانده‌اید.',
+  'خودتان را معرفی کنید، انگار که با یک همکار تازه آشنا می‌شوید.',
+  'پژوهش یا رشته‌ی خود را برای کسی توضیح دهید که از آن چیزی نمی‌داند.',
+  'یک ارائه‌ی کلاسی را شروع کنید: موضوع چیست و چرا مهم است؟',
+  'با صدای بلند بخوانید: «قطار صبح باز هم دیر کرده بود. مریم یک چای خرید و به سکو نگاه کرد که کم‌کم شلوغ می‌شد. مردی با یک چتر زرد، سر یک تکه نان با کبوتری بحث می‌کرد. وقتی قطار رسید، نصف جمعیت می‌خندیدند و دیگر کسی از دیر رسیدن آن ناراحت نبود.»',
+];
 let keptTake = null;    // a recorded take whose upload failed; kept in memory (not in browser storage) until saved or discarded
 let leaveGuard = null;  // true while leaving the page would lose a recording
 addEventListener('beforeunload', e => { if (keptTake || (leaveGuard && leaveGuard())) { e.preventDefault(); e.returnValue = ''; } });
@@ -257,7 +284,8 @@ async function renderHome(autostart) {
   const err = h('div', { class: 'err hidden', role: 'alert' });
   const off = h('div', { class: 'err hidden', role: 'status' });
   const promptBox = h('div', { class: 'prompt hidden' });
-  const showPrompt = () => { promptBox.classList.remove('hidden'); promptBox.replaceChildren(h('div', { class: 'muted' }, 'Something to talk about'), h('div', {}, PROMPTS[pi]), h('button', { class: 'link-btn small', style: 'margin-top:8px', onclick: () => { pi = (pi + 1) % PROMPTS.length; showPrompt(); } }, 'Another idea')); };
+  const showPrompt = () => { const list = spoken === 'fa' ? PROMPTS_FA : PROMPTS; promptBox.classList.remove('hidden'); promptBox.replaceChildren(h('div', { class: 'muted' }, 'Something to talk about'), h('div', spoken === 'fa' ? { dir: 'rtl', lang: 'fa' } : {}, list[pi % list.length]), h('button', { class: 'link-btn small', style: 'margin-top:8px', onclick: () => { pi = (pi + 1) % PROMPTS.length; showPrompt(); } }, 'Another idea')); };
+  const langRow = langSwitch('I will speak', () => { if (!promptBox.classList.contains('hidden')) showPrompt(); });
   const alt = h('div', { class: 'alt' },
     h('button', { class: 'btn', onclick: pickFiles }, icon('upload', 18), 'Upload a file'),
     h('button', { class: 'btn ghost', onclick: showPrompt }, icon('sparkle', 18), 'Give me something to say'));
@@ -265,7 +293,7 @@ async function renderHome(autostart) {
     h('h1', {}, 'How do you sound?'),
     h('p', { class: 'lead' }, 'Talk for about 30 seconds, like the start of a class presentation. You get friendly feedback on your pace, pauses and voice, plus a written transcript.'),
     PUBLIC ? h('p', { class: 'muted small', style: 'margin-top:10px' }, 'Free, no sign-up. Your recordings are private to this browser; nobody else can see them unless you share a link. You can delete them any time.') : null,
-    off, h('div', { class: 'rec-wrap' }, recBtn, label, timer, live, actions, keep), err, promptBox, alt);
+    off, langRow, h('div', { class: 'rec-wrap' }, recBtn, label, timer, live, actions, keep), err, promptBox, alt);
   const features = h('div', { class: 'features' },
     [['pace', 'Speaking pace', 'Are you rushing, or easy to follow?'], ['variety', 'Voice melody', 'Lively and expressive, or a bit flat?'], ['text', 'Transcript', 'See every word, with “um”s highlighted.']]
       .map(([i, t, d]) => h('div', { class: 'card feature' }, icon(i, 20), h('div', {}, h('h3', {}, t), h('p', {}, d)))));
@@ -322,7 +350,7 @@ async function renderHome(autostart) {
     rec.onstop = save;
     rec.start(250); state = 'rec'; t0 = performance.now(); acc = 0;
     recBtn.classList.add('live'); recBtn.replaceChildren(icon('stop', 40)); recBtn.setAttribute('aria-label', 'Stop and get feedback');
-    label.textContent = 'Recording… tap to stop'; timer.classList.remove('hidden'); live.classList.remove('hidden'); actions.classList.remove('hidden'); alt.classList.add('hidden');
+    label.textContent = 'Recording… tap to stop'; timer.classList.remove('hidden'); live.classList.remove('hidden'); actions.classList.remove('hidden'); alt.classList.add('hidden'); langRow.classList.add('hidden');
   }
   function stopAll() { if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx && ctx.state !== 'closed') ctx.close(); an = null; }
   async function save() {
@@ -332,21 +360,21 @@ async function renderHome(autostart) {
     label.textContent = 'Saving…'; recBtn.disabled = true; actions.classList.add('hidden');
     const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm';
     const title = 'Recording, ' + new Date().toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    keptTake = { file: new File([blob], 'recording.' + ext, { type: blob.type }), title };
+    keptTake = { file: new File([blob], 'recording.' + ext, { type: blob.type }), title, lang: spoken };
     send();
   }
   // A take is never thrown away because the upload failed: it stays on the page until it is saved, downloaded or discarded.
   async function send() {
     state = 'saving'; label.textContent = 'Saving…'; recBtn.disabled = true; actions.classList.add('hidden'); keep.classList.add('hidden'); err.classList.add('hidden');
-    timer.classList.add('hidden'); live.classList.add('hidden'); alt.classList.add('hidden');
-    const ids = await uploadFiles([keptTake.file], { source: 'record', title: keptTake.title });
+    timer.classList.add('hidden'); live.classList.add('hidden'); alt.classList.add('hidden'); langRow.classList.add('hidden');
+    const ids = await uploadFiles([keptTake.file], { source: 'record', title: keptTake.title, lang: keptTake.lang });
     if (ids.length) { keptTake = null; location.hash = '#/r/' + ids[0]; return; }
     showKept(uploadFiles.why);
   }
   function showKept(why) {
     state = 'kept'; recBtn.disabled = true; label.textContent = 'Not saved yet';
     recBtn.classList.remove('live'); recBtn.replaceChildren(icon('mic', 46, 2));
-    timer.classList.add('hidden'); live.classList.add('hidden'); actions.classList.add('hidden'); alt.classList.add('hidden');
+    timer.classList.add('hidden'); live.classList.add('hidden'); actions.classList.add('hidden'); alt.classList.add('hidden'); langRow.classList.add('hidden');
     err.textContent = (why === 'offline' ? 'You seem to be offline. ' : why === 'server' || !why ? 'The Voice Coach server did not answer. ' : 'The recording could not be saved (' + why + '). ')
       + 'Your recording is still here. Try again in a minute, or save the file and upload it later.';
     err.classList.remove('hidden'); keep.classList.remove('hidden');
@@ -360,7 +388,7 @@ async function renderHome(autostart) {
   function reset() {
     keep.classList.add('hidden'); err.classList.add('hidden');
     state = 'idle'; recBtn.disabled = false; recBtn.classList.remove('live'); recBtn.replaceChildren(icon('mic', 46, 2)); recBtn.setAttribute('aria-label', 'Start recording');
-    label.textContent = 'Tap to start recording'; timer.classList.add('hidden'); live.classList.add('hidden'); actions.classList.add('hidden'); alt.classList.remove('hidden');
+    label.textContent = 'Tap to start recording'; timer.classList.add('hidden'); live.classList.add('hidden'); actions.classList.add('hidden'); alt.classList.remove('hidden'); langRow.classList.remove('hidden');
     pauseBtn.replaceChildren(icon('pause', 18), 'Pause');
   }
   recBtn.onclick = () => {
@@ -391,7 +419,7 @@ async function renderRecordings() {
     h('div', { class: 'row' }, h('h1', {}, 'My recordings'), h('div', { class: 'spacer' }),
       h('button', { class: 'btn', onclick: pickFiles }, icon('upload', 18), 'Upload'),
       h('a', { class: 'btn primary', href: '#/record' }, icon('mic', 18), 'New recording')),
-    h('div', { class: 'row', style: 'margin:22px 0 14px' }, search, h('div', { class: 'spacer' }),
+    h('div', { class: 'row', style: 'margin:22px 0 14px' }, search, h('div', { class: 'spacer' }), langSwitch('Uploads are in'),
       h('div', { class: 'menu' }, h('button', { class: 'btn sm ghost', onclick: e => menu(e.currentTarget, [
         { label: 'Download everything', sub: 'Audio, transcripts and results (ZIP)', icon: 'download', href: U('/api/export?format=zip'), download: true },
         { label: 'Results table', sub: 'One row per recording (CSV, opens in Excel)', icon: 'doc', href: U('/api/export?format=csv'), download: true }]) }, icon('download', 17), 'Download all'))),
@@ -497,6 +525,8 @@ async function renderResult(id, shared = false) {
   }
 
   const dur = A.duration;
+  const fa = ((A.insights && A.insights.lang) || meta.lang) === 'fa';     // a Persian recording: right to left, its own ranges
+  const paceGood = (A.insights && A.insights.pace_good) || [110, 160];
   const audio = h('audio', { src: base + '/audio', preload: 'auto' });
   const ticks = [];   // functions called with currentTime while playing / on seek
   let raf;
@@ -504,7 +534,11 @@ async function renderResult(id, shared = false) {
   cleanup.push(() => { audio.pause(); cancelAnimationFrame(raf); });
 
   /* --- title & actions --- */
-  const titleEl = shared ? h('h1', {}, meta.title) : h('input', { class: 'title-edit', value: meta.title, 'aria-label': 'Recording name', onchange: async e => { const v = e.target.value.trim() || 'Untitled'; await api(base, { method: 'PATCH', json: { title: v } }); meta.title = v; toast('Name saved.'); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
+  const titleEl = shared ? h('h1', {}, meta.title) : h('input', { class: 'title-edit', dir: 'auto', value: meta.title, 'aria-label': 'Recording name', onchange: async e => { const v = e.target.value.trim() || 'Untitled'; await api(base, { method: 'PATCH', json: { title: v } }); meta.title = v; toast('Name saved.'); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
+  async function switchLang() {
+    try { await api(base + '/transcribe', { method: 'POST', json: { lang: fa ? 'en' : 'fa' } }); renderResult(id); }
+    catch (e) { toast(e.message); }
+  }
   const dl = f => `${base}/export?format=${f}`;
   const downloadItems = () => [
     { label: 'Audio', sub: 'MP3 file', icon: 'note', href: dl('mp3'), download: true },
@@ -524,6 +558,7 @@ async function renderResult(id, shared = false) {
     { label: 'Rename', icon: 'edit', fn: () => { titleEl.focus(); titleEl.select(); } },
     { label: 'Compare with others', icon: 'compare', fn: () => location.hash = '#/compare?ids=' + id },
     { label: 'Analyse again', sub: 'Run the analysis from scratch', icon: 'refresh', fn: async () => { await api(base + '/reanalyze', { method: 'POST' }); renderResult(id); } },
+    { label: fa ? 'I spoke English' : 'I spoke Persian', sub: 'Write the transcript again in ' + LANG[fa ? 'en' : 'fa'], icon: 'text', fn: switchLang },
     '-',
     PUBLIC ? { label: 'Delete permanently', sub: 'Removes the audio and results from the server', icon: 'x', fn: () => confirmDelete([id], () => { location.hash = '#/recordings'; }) } : null,
     { label: meta.archived ? 'Restore' : 'Archive', sub: meta.archived ? 'Back to your list' : 'Hide it from your list (you can undo)', icon: 'archive', fn: async () => {
@@ -595,7 +630,8 @@ async function renderResult(id, shared = false) {
         h('div', { style: 'flex:1' }, h('div', { class: 'muted small', style: 'font-weight:700;letter-spacing:.04em;text-transform:uppercase' }, 'Summary'), h('div', { class: 'big' }, I.headline),
           I.tips.length ? h('div', { class: 'tips' }, I.tips.map(t => h('div', { class: 'tip' }, icon('bulb', 18), h('span', {}, t)))) : h('div', { class: 'tip', style: 'margin-top:10px' }, icon('check', 18), h('span', {}, 'Nothing to fix. Nice work!')))),
       h('div', { class: 'insights' }, I.items.map(insightCard)),
-      h('div', { class: 'profile-note' }, icon('sparkle', 16), h('span', {}, 'Ranges are set for academic English spoken by international students and scholars: presentations, lectures and teaching. '), h('button', { class: 'link-btn small', onclick: sourcesDialog }, 'Where do these ranges come from?')));
+      h('div', { class: 'profile-note' }, icon('sparkle', 16), h('span', {}, fa ? 'The pace and speech rate ranges show what is usual in everyday Persian. They are not the English ranges. '
+        : 'Ranges are set for academic English spoken by international students and scholars: presentations, lectures and teaching. '), h('button', { class: 'link-btn small', onclick: () => sourcesDialog(fa) }, 'Where do these ranges come from?')));
   }
 
   /* --- transcript --- */
@@ -616,25 +652,26 @@ async function renderResult(id, shared = false) {
       return;
     }
     head.append(h('div', { class: 'spacer' }), h('span', { class: 'muted small' }, `${t.word_count} words · tap a word to jump there`));
-    const box = h('div', { class: 'transcript' });
+    const box = h('div', fa ? { class: 'transcript fa', dir: 'rtl', lang: 'fa' } : { class: 'transcript' });
     const EW = (A.intonation && A.intonation.words) || []; let wi = 0, anyEm = false;
     if (!t.word_count) box.append(h('span', { class: 'muted' }, 'No words were recognised.'));
     // every filler the Filler words card counts is marked here too: um, uh, ... and the two words of "you know"
     const cleanW = w => w.w.toLowerCase().replace(/[^a-z']/g, ''), flat = t.segments.flatMap(sg => sg.words).map(cleanW);
-    const isFill = flat.map((c, i) => FILL.has(c) || (c === 'you' && flat[i + 1] === 'know') || (c === 'know' && flat[i - 1] === 'you'));
+    const isFill = fa ? t.segments.flatMap(sg => sg.words).map(w => !!w.added) : flat.map((c, i) => FILL.has(c) || (c === 'you' && flat[i + 1] === 'know') || (c === 'know' && flat[i - 1] === 'you'));
     t.segments.forEach(sg => {
       const p = h('p', { style: 'margin:0 0 6px' });
       sg.words.forEach(w => {
         const fill = isFill[wi], ew = EW[wi++], em = ew && !fill ? shownEm(ew.em) : 0;
         if (em) anyEm = true;
-        const s = h('span', { class: 'w' + (fill ? ' filler' : '') + (em ? ' e' + em : ''), title: em ? emTitle(ew) : fill ? 'Filler word' : null, onclick: () => { audio.currentTime = w.s; audio.play(); } }, w.w);
+        const s = h('span', { class: 'w' + (fill ? ' filler' : '') + (em ? ' e' + em : ''), title: em ? emTitle(ew) : fill ? (fa ? 'Hesitation sound' : 'Filler word') : null, onclick: () => { audio.currentTime = w.s; audio.play(); } }, w.w);
         words.push({ s: w.s, e: w.e, el: s }); p.append(s, ' ');
       });
       box.append(p);
     });
     trBox.replaceChildren(head, box, h('p', { class: 'muted small tr-legend' },
       anyEm ? h('span', {}, h('b', { class: 'lg-e2' }, 'Bold'), ' heavily emphasized') : null,
-      isFill.some(Boolean) ? h('span', {}, h('span', { class: 'chip lv-ok' }, 'um'), ' filler word') : null));
+      isFill.some(Boolean) ? h('span', {}, h('span', { class: 'chip lv-ok', dir: fa ? 'rtl' : null }, fa ? 'اِ…' : 'um'), fa ? ' hesitation sound' : ' filler word') : null,
+      h('span', {}, 'Spoken language: ' + LANG[fa ? 'fa' : 'en'] + '. ', shared ? null : h('button', { class: 'link-btn small', onclick: switchLang }, 'It was ' + LANG[fa ? 'en' : 'fa']))));
   }
   ticks.push(t => {
     if (!words.length) return; let lo = 0, hi = words.length - 1, idx = -1;
@@ -651,16 +688,16 @@ async function renderResult(id, shared = false) {
       for (let t = win / 2; t <= dur - win / 2 + 1e-6; t += .5) out.push({ x: t, y: ws.filter(w => w.s >= t - win / 2 && w.s < t + win / 2).length / win * 60 });
       return { pts: out, how: 'words per minute' };
     }
-    return { pts: (A.pace || []).map(([t, v]) => ({ x: t, y: v * 40 })), how: 'estimated words per minute' };
+    return { pts: (A.pace || []).map(([t, v]) => ({ x: t, y: v * ((A.insights && A.insights.wpm_per_sps) || 40) })), how: 'estimated words per minute' };
   }
   function paintPace() {
     if (dur < 8) { paceCard.classList.add('hidden'); return; }
     const { pts, how } = paceSeries();
     paceCard.replaceChildren(h('div', { class: 'row' }, icon('chart', 20), h('h2', {}, 'Your pace through the recording')),
-      h('p', { class: 'muted small', style: 'margin-top:4px' }, `The green band is the range that is easiest to follow in academic talks (110–160 ${how}). Tap the chart to jump there.`), h('div', { class: 'chart-box' }, paceCv));
+      h('p', { class: 'muted small', style: 'margin-top:4px' }, (fa ? `The green band is where most Persian speakers are (${paceGood.join('–')} ${how}).` : `The green band is the range that is easiest to follow in academic talks (${paceGood.join('–')} ${how}).`) + ' Tap the chart to jump there.'), h('div', { class: 'chart-box' }, paceCv));
     if (paceChart) { paceChart.destroy(); charts = charts.filter(c => c !== paceChart); }
     paceChart = mkChart(paceCv, {
-      type: 'line', plugins: [bandPlugin(110, 160, 'easy to follow')],
+      type: 'line', plugins: [bandPlugin(paceGood[0], paceGood[1], fa ? 'usual' : 'easy to follow')],
       data: { datasets: [{ data: pts, borderColor: css('--accent'), backgroundColor: css('--accent') + '18', fill: true, pointRadius: 0, tension: .35, borderWidth: 2.5 }] },
       options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'nearest', axis: 'x', intersect: false },
         plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => fmtClock(c[0].raw.x), label: c => Math.round(c.raw.y) + ' words/min' } } },
@@ -708,7 +745,7 @@ async function renderResult(id, shared = false) {
         tgStat(G.words_max, G.words_max === 1 ? 'word in the longest one' : 'words in the longest one')),
       G.feedback && G.feedback.text ? h('div', { class: 'tipline tg-note' }, icon('bulb', 18), h('span', {}, G.feedback.text)) : null,
       h('p', { class: 'muted small', style: 'margin-top:10px' },
-        `A thought group is the words you say between two pauses. Pauses of ${G.pause_min} seconds or longer count, and filler words such as “um” are part of the pause, not of the thought group. `,
+        `A thought group is the words you say between two pauses. Pauses of ${G.pause_min} seconds or longer count, and ${fa ? 'hesitation sounds' : 'filler words such as “um”'} are part of the pause, not of the thought group. `,
         G.len_min ? `An average between ${G.len_min} and ${G.len_max} words is easy for listeners to process. ` : '',
         `${plural(G.heavy_none, 'thought group', 'thought groups')} had no heavily emphasized word, ${G.heavy_one} had one and ${G.heavy_more} had two or more. `,
         'In the lines below, ', h('span', { class: 'tg-break', 'aria-hidden': 'true' }, '/'), ' marks the end of each thought group.')) : null;
@@ -720,10 +757,11 @@ async function renderResult(id, shared = false) {
       h('p', { class: 'muted small', style: 'margin-top:4px' },
         'Words in ', h('b', { class: 'lg-e2' }, 'bold'), ' were heavily emphasized. ',
         'A word stands out when you hold it longer, move your pitch on it, or say it higher or louder than the words around it. ',
-        'The label after each sentence shows its final pitch movement: in English a statement usually ends going down, and a yes/no question often ends going up. Tap a word to hear it.'),
+        fa ? 'The label after each sentence shows its final pitch movement. Both were set up on English speakers, so read them as a rough guide for Persian. Tap a word to hear it.'
+          : 'The label after each sentence shows its final pitch movement: in English a statement usually ends going down, and a yes/no question often ends going up. Tap a word to hear it.'),
       graphs, groupsBox, verdict, lines);
     M.sentences.forEach(sn => {
-      const box = h('div', { class: 'mel-sentence' }), row = h('div', { class: 'mel-words' });
+      const box = h('div', { class: 'mel-sentence' }), row = h('div', fa ? { class: 'mel-words', dir: 'rtl', lang: 'fa' } : { class: 'mel-words' });
       for (let i = sn.i0; i < sn.i1; i++) {
         const w = M.words[i];
         const em = emOf(w);
@@ -735,7 +773,7 @@ async function renderResult(id, shared = false) {
       }
       box.append(row);
       const endTxt = { fall: ['↘ Ends going down', sn.question ? 'lv-none' : 'lv-good'], rise: ['↗ Ends going up', sn.question ? 'lv-good' : 'lv-ok'], level: ['→ Ends level', 'lv-ok'] }[sn.end];
-      if (endTxt) box.append(h('div', { class: 'mel-end' }, sn.question ? h('span', { class: 'muted small' }, 'question') : null, h('span', { class: 'chip ' + endTxt[1] }, endTxt[0])));
+      if (endTxt) box.append(h('div', { class: 'mel-end' }, sn.question ? h('span', { class: 'muted small' }, 'question') : null, h('span', { class: 'chip ' + (fa ? 'lv-none' : endTxt[1]) }, endTxt[0])));
       lines.append(box);
     });
   }
@@ -950,14 +988,21 @@ const SOURCES = [
   ['Emphasized words', 'The emphasis rating combines how long a word is held, how much the pitch moves and rises on it, and how loud it is next to its neighbours. The weights were fitted to people, not chosen by hand: recordings in which 3 to 9 listeners marked the words they heard as emphasized (Morrison et al. 2024), and recordings in which the speaker was told which word to stress (Expresso, Nguyen et al. 2023). Tested on speakers it was not fitted on. Treat it as a good guide, not a final judgement.', 'https://arxiv.org/abs/2310.08464'],
   ['Pitch variation in presentations', 'Hincks (2005), Interspeech: how lively student presentations sound tracks pitch variation. Lindemann et al. (2020): more pitch variation was rated as better teaching. The exact semitone cut-offs here are guide values.', 'https://www.isca-archive.org/interspeech_2005/hincks05_interspeech.html'],
 ];
-function sourcesDialog() {
+const SOURCES_FA = [
+  ['Speaking pace and speech rate', 'We know of no study of the pace that Persian listeners find easiest, so these ranges only show what is usual. They come from 40 recordings of 37 people speaking everyday Persian (46 minutes), measured with this app: the middle 80% spoke 108 to 170 words a minute, and 4 to 6.5 syllables a second. Persian has more syllables in a word than English and runs faster, so the English ranges do not fit.', 'https://huggingface.co/datasets/shenasa/persian-colloquial-spontaneous-test'],
+  ['Transcript', 'Written by Shenava Rizeh v1.6, an open Persian speech model. On those 40 phone recordings about 15 of 100 words differed from the text written by people; a good microphone and clear speech give fewer mistakes.', 'https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6'],
+  ['Syllables', 'Persian spelling leaves out the short vowels, so every word is looked up in a pronunciation dictionary of about 113,000 words. On 395 sentences with known pronunciation the count was about 3% off.', 'https://huggingface.co/datasets/MahtaFetrat/KaamelDict'],
+  ['Hesitation sounds', 'Found in the sound itself by a speech model trained on another language. On English conversation it finds about 8 of 10. It was not checked on hand-marked Persian, and very short ones are missed more often.', 'https://huggingface.co/classla/wav2vecbert2-filledPause'],
+  ['Pauses, voice melody, emphasis and sentence endings', 'Measured in the same way as for English, with the same limits. Pauses and pitch do not depend on the words. The emphasis rating was fitted to English listeners and was not checked with Persian listeners.', ''],
+];
+function sourcesDialog(fa) {
   const dlg = $('#modal');
   dlg.replaceChildren(h('h2', {}, 'Where these ranges come from'),
-    h('p', { class: 'muted' }, 'The ranges are about being easy to understand in academic English, not about sounding like a native speaker. Accents are fine.'),
+    h('p', { class: 'muted' }, fa ? 'What the results of a Persian recording are based on.' : 'The ranges are about being easy to understand in academic English, not about sounding like a native speaker. Accents are fine.'),
     h('div', { style: 'display:flex;flex-direction:column;gap:14px;margin-top:16px;max-height:55vh;overflow:auto' },
-      SOURCES.map(([t, d, u]) => h('div', {}, h('b', {}, t), h('p', { class: 'small muted', style: 'margin-top:2px' }, d), h('a', { class: 'small', href: u, target: '_blank', rel: 'noopener' }, 'Read the source')))),
+      (fa ? SOURCES_FA : SOURCES).map(([t, d, u]) => h('div', {}, h('b', {}, t), h('p', { class: 'small muted', style: 'margin-top:2px' }, d), u ? h('a', { class: 'small', href: u, target: '_blank', rel: 'noopener' }, 'Read the source') : null))),
     h('p', { class: 'small muted', style: 'margin-top:14px' }, 'Filler-word and recording-quality ratings are practical guides, not research norms.'),
-    h('p', { class: 'small muted', style: 'margin-top:8px' }, h('b', {}, 'How it is measured. '),
+    fa ? null : h('p', { class: 'small muted', style: 'margin-top:8px' }, h('b', {}, 'How it is measured. '),
       'Pauses are found by a speech detector (Silero VAD) and timed with Praat’s loudness curve. Syllables are counted from the words in your transcript; ',
       'without one, from the sound (de Jong & Wempe 2009). Pitch is tracked with Praat in two passes. Each word is timed by aligning the transcript to the sound. ',
       'Tested against speech that people labelled by hand, the average pause per recording matched theirs closely (correlation 0.87) and the syllable count was within about 2% for international speakers.'),
@@ -1062,17 +1107,22 @@ async function renderProgress() {
   const S = await api('/api/stats'); view.innerHTML = '';
   view.append(h('h1', {}, 'Your progress'));
   if (S.count < 2) { view.append(h('div', { class: 'card empty', style: 'margin-top:20px' }, h('h2', { style: 'color:var(--ink);margin-bottom:6px' }, S.count ? 'One recording so far' : 'Nothing here yet'), 'Make a few recordings over time and you will see how your pace, pauses and voice change.', h('div', { style: 'margin-top:16px' }, h('a', { class: 'btn primary', href: '#/record' }, icon('mic', 18), 'Record now')))); return; }
-  const rows = S.series.filter(r => r.s), val = (r, k) => r.s && r.s.values[k] != null ? r.s.values[k] : null;
+  const langOf = r => (r.s && r.s.lang) || 'en', all = S.series.filter(r => r.s), both = new Set(all.map(langOf)).size > 1;
+  const lang = both ? renderProgress.lang || langOf(all[all.length - 1]) : all.length ? langOf(all[0]) : 'en', fa = lang === 'fa';
+  const rows = all.filter(r => langOf(r) === lang), band = rows.length && rows[0].s.pace_good || [110, 160], rband = rows.length && rows[0].s.rate_good || [2.75, 4];
+  if (both) view.append(h('div', { class: 'lang-row', style: 'justify-content:flex-start;margin-top:14px' }, h('span', { class: 'muted small' }, 'Recordings in'), h('div', { class: 'lang-switch', role: 'group', 'aria-label': 'Language' },
+    Object.keys(LANG).map(k => h('button', { type: 'button', 'aria-pressed': k === lang ? 'true' : 'false', onclick: () => { renderProgress.lang = k; route(); } }, LANG[k])))));
+  const val = (r, k) => r.s && r.s.values[k] != null ? r.s.values[k] : null;
   const avg = k => { const v = rows.map(r => val(r, k)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const ap = avg('pace');
-  const paceWord = ap == null ? '' : ap < 90 ? 'slow' : ap < 110 ? 'a bit slow' : ap <= 160 ? 'comfortable' : ap <= 190 ? 'a bit fast' : 'too fast';
-  const tiles = [[S.count, 'recordings'], [fmtLen(S.total_s), 'of talking'], [ap ? Math.round(ap) : '–', 'words / min on average'], [avg('rate') != null ? avg('rate').toFixed(1) : '–', 'syllables / sec on average'], [avg('variety') != null ? avg('variety').toFixed(1) : '–', 'semitones of melody']];
+  const paceWord = ap == null ? '' : ap < (fa ? 100 : 90) ? 'slow' : ap < band[0] ? 'a bit slow' : ap <= band[1] ? 'comfortable' : ap <= (fa ? 180 : 190) ? 'a bit fast' : 'too fast';
+  const tiles = [[both ? rows.length : S.count, both && rows.length === 1 ? 'recording' : 'recordings'], [fmtLen(both ? rows.reduce((a, r) => a + r.dur, 0) : S.total_s), 'of talking'], [ap ? Math.round(ap) : '–', 'words / min on average'], [avg('rate') != null ? avg('rate').toFixed(1) : '–', 'syllables / sec on average'], [avg('variety') != null ? avg('variety').toFixed(1) : '–', 'semitones of melody']];
   view.append(h('p', { class: 'muted', style: 'margin-top:6px;font-size:18px' }, ap ? `On average your pace is ${paceWord}.` : ''),
     h('div', { class: 'insights', style: 'grid-template-columns:repeat(auto-fit,minmax(180px,1fr))' }, tiles.map(([b, s]) => h('div', { class: 'card' }, h('div', { style: 'font-size:28px;font-weight:800' }, b), h('div', { class: 'muted small' }, s)))));
   const mk = (title, sub, cv) => h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, title), h('p', { class: 'muted small' }, sub), h('div', { class: 'chart-box' }, cv));
   const c1 = h('canvas'), c2 = h('canvas'), c3 = h('canvas'), c4 = h('canvas');
-  view.append(mk('Speaking pace', 'Words per minute in each recording. The green band (110 to 160) is easiest to follow in academic talks. Tap a point to open it.', c1),
-    h('div', { class: 'split' }, mk('Speech rate', 'Syllables per second, pauses included. The green band (2.75 to 4) was easiest to understand.', c4), mk('Voice melody', 'Higher means a livelier, more expressive voice.', c2)),
+  view.append(mk('Speaking pace', 'Words per minute in each recording. ' + (fa ? `The green band (${band.join(' to ')}) is where most Persian speakers are.` : 'The green band (110 to 160) is easiest to follow in academic talks.') + ' Tap a point to open it.', c1),
+    h('div', { class: 'split' }, mk('Speech rate', 'Syllables per second, pauses included. ' + (fa ? `The green band (${rband.join(' to ')}) is where most Persian speakers are.` : 'The green band (2.75 to 4) was easiest to understand.'), c4), mk('Voice melody', 'Higher means a livelier, more expressive voice.', c2)),
     mk('Pause length', 'Average length of your pauses, in seconds. The green band (0.5 to 1.5 s) is the good range.', c3),
     h('div', { style: 'margin-top:18px;text-align:center' }, h('a', { class: 'btn', href: '#/compare' }, icon('compare', 18), 'Compare recordings side by side')));
   const labels = rows.map(r => new Date(r.t).toLocaleDateString([], { month: 'short', day: 'numeric' }));
@@ -1082,10 +1132,10 @@ async function renderProgress() {
     options: { maintainAspectRatio: false, animation: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => rows[c[0].dataIndex].title, label: c => (+c.raw).toFixed(1) + ' ' + unit } } },
       scales: { y: { beginAtZero: true, suggestedMax: band ? band[1] * 1.4 : undefined }, x: { grid: { display: false } } }, onClick: (_, el) => { if (el.length) location.hash = '#/r/' + rows[el[0].index].id; } }
   });
-  line(c1, 'pace', css('--accent'), [110, 160, 'easy to follow'], 'words/min');
+  line(c1, 'pace', css('--accent'), [...band, fa ? 'usual' : 'easy to follow'], 'words/min');
   line(c2, 'variety', css('--good'), [2.5, 6, 'lively'], 'semitones');
   line(c3, 'pauses', css('--ok'), [0.5, 1.5, 'good'], 's');
-  line(c4, 'rate', '#0b84c6', [2.75, 4, 'easy to follow'], 'syllables/sec');
+  line(c4, 'rate', '#0b84c6', [...rband, fa ? 'usual' : 'easy to follow'], 'syllables/sec');
 }
 
 /* ---------------- compare ---------------- */
@@ -1105,11 +1155,13 @@ async function renderCompare(idsParam) {
     h('thead', {}, h('tr', {}, h('th', {}, ''), data.map((d, i) => h('th', {}, h('span', { class: 'dot', style: `background:${SERIES[i % 6]}` }), d.r.title)))),
     h('tbody', {}, h('tr', {}, h('td', {}, 'Length'), data.map(d => h('td', {}, fmtLen(d.a.duration)))),
       rowsDef.map(([l, k]) => h('tr', {}, h('td', { style: 'font-weight:600' }, l), data.map(d => { const it = get(d, k); return h('td', {}, it ? [h('b', {}, it.value + ' '), h('span', { class: 'muted small' }, it.unit + ' '), levelChip(it)] : h('span', { class: 'muted' }, '–')); })))))));
+  const langs = new Set(data.map(d => d.a.insights.lang || 'en')), cmpBand = langs.size === 1 && (data[0].a.insights.pace_good || [110, 160]);
+  if (langs.size > 1) out.append(h('p', { class: 'muted small', style: 'margin-top:10px' }, 'These recordings are in two languages. Persian and English have different ranges for pace and speech rate, so compare the ratings, not the numbers.'));
   const cv = h('canvas');
   out.append(h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, 'Pace through each recording'), h('p', { class: 'muted small' }, 'Estimated words per minute, from start (0%) to end (100%).'), h('div', { class: 'chart-box' }, cv)));
-  mkChart(cv, { type: 'line', plugins: [bandPlugin(110, 160, 'easy to follow')], data: { datasets: data.map((d, i) => ({ label: d.r.title, borderColor: SERIES[i % 6], borderWidth: 2.2, tension: .35, pointRadius: 0, data: (d.a.pace || []).map(([t, v]) => ({ x: t / d.a.duration * 100, y: v * 40 })) })) },
+  mkChart(cv, { type: 'line', plugins: cmpBand ? [bandPlugin(cmpBand[0], cmpBand[1], langs.has('fa') ? 'usual' : 'easy to follow')] : [], data: { datasets: data.map((d, i) => ({ label: d.r.title, borderColor: SERIES[i % 6], borderWidth: 2.2, tension: .35, pointRadius: 0, data: (d.a.pace || []).map(([t, v]) => ({ x: t / d.a.duration * 100, y: v * (d.a.insights.wpm_per_sps || 40) })) })) },
     options: { maintainAspectRatio: false, parsing: false, scales: { x: { type: 'linear', min: 0, max: 100, ticks: { callback: v => v + '%' } }, y: { min: 0, suggestedMax: 220 } } } });
 }
 
 route();
-// build 2026-11-19b
+// build 2026-12-25
