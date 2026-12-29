@@ -15,6 +15,7 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="leaflet.css">
 <link rel="preload" href="lalezar.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Lalezar;src:url(lalezar.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -41,12 +42,32 @@ button,a{font:inherit;color:inherit}
 #time::-moz-range-thumb{width:32px;height:32px;border-radius:50%;border:0;background:#fff0c0;box-shadow:0 2px 6px #0427}
 .row{display:flex;justify-content:center;gap:2px 15px;flex-wrap:wrap;font-size:1.06rem}
 .row a,.row button{background:none;border:0;cursor:pointer;padding:9px 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.row button{min-width:4em}
+#sound{min-width:4em}
 #words:not(.x){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .plain,.plain body{overflow:auto}.plain #open,.plain #night label,.plain .ends,.plain #time,.plain #sound{display:none}
 .plain #words{position:static;width:auto;height:auto;clip-path:none;padding:14vh 24px 0;text-align:center;font-size:1.5rem}
 .plain #words h1{font:400 3.4rem/1 Lalezar,sans-serif;margin-bottom:.4em}.plain #words p{margin-bottom:.6em}
 .plain #night{opacity:1;position:static;transform:none;margin:auto;transition:none}
+#house{margin:auto auto 0;border:0;padding:0;width:min(100%,900px);max-width:none;max-height:92dvh;background:var(--paper);color:var(--lapis);border-radius:20px 20px 0 0;overflow:auto;overscroll-behavior:contain}
+#house[open]{animation:up .45s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}
+#house::backdrop{background:#0a2140b8}
+@media (min-width:940px) and (min-height:640px){#house{margin:auto;border-radius:20px}}
+@media (prefers-reduced-motion:reduce){#house[open]{animation:none}}
+.top{position:sticky;top:0;z-index:1200;background:var(--paper);display:flex;justify-content:space-between;align-items:center;padding:14px 20px 8px}
+#house h2,#house h3{font:400 2rem/1.1 Lalezar,sans-serif}#house h3{font-size:1.6rem;padding:20px 20px 2px}
+#house p{padding:0 20px;font-size:1.3rem;line-height:1.3;max-width:62ch}
+#close,#prev,#next{border:0;cursor:pointer;background:var(--lapis);color:var(--paper);font:400 1.15rem/1 Lalezar,sans-serif;border-radius:10px;min-height:44px;padding:4px 16px 0}
+#prev:disabled,#next:disabled{opacity:.3;cursor:default}
+#photos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:20px;padding:6px 20px 10px;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#14246f66 transparent}
+#photos figure{flex:none;scroll-snap-align:start}
+#photos img{display:block;height:min(48vh,430px,calc(75vw - 54px));width:auto;border-radius:10px;background:#e7d9b8}
+#photos figcaption{padding-top:5px;font-size:1.2rem}
+.arrows{display:flex;gap:8px;padding:0 20px}
+@media (hover:none){.arrows{display:none}}
+#map{height:min(44vh,380px);margin:12px 20px 0;border-radius:10px;overflow:hidden;background:#e7d9b8;font-size:1rem}
+#map .pin{background:none;border:0}
+#house .links{display:flex;flex-wrap:wrap;gap:4px 24px;padding:8px 20px calc(18px + env(safe-area-inset-bottom));font-size:1.3rem}
+#house .links a{padding:10px 0;text-underline-offset:4px}
 @media (max-height:560px){#night{padding-bottom:4px}#time{height:32px}.row a,.row button{padding:3px 0}#open{bottom:12px;font-size:1.3rem}}
 </style>
 </head>
@@ -55,6 +76,7 @@ button,a{font:inherit;color:inherit}
   <h1>Arash’s Birthday</h1>
   <p>You’re invited. <span lang="fa" dir="rtl">بفرمایید</span></p>
   <p>Saturday, January 16, from 6 PM until midnight.</p>
+  <p>Tecumseh, Oklahoma, about 45 minutes from Norman.</p>
   <p>Persian dinner, snacks, drinks, games and party games.</p>
 </main>
 <div id="stage" aria-hidden="true"></div>
@@ -63,11 +85,29 @@ button,a{font:inherit;color:inherit}
   <div class="ends"><span>6 PM</span><output id="clock" for="time">6:00 PM</output><span>Midnight</span></div>
   <input id="time" type="range" min="0" max="360" step="1" value="0" aria-label="Time of night">
   <div class="row">
-    <a href="https://www.airbnb.com/rooms/1605984075487743568" target="_blank" rel="noopener noreferrer">See the house</a>
+    <button id="see" type="button">House and map</button>
     <a href="arash-birthday.ics">Add to calendar</a>
     <button id="sound" type="button" aria-pressed="true">Sound on</button>
   </div>
 </section>
+<dialog id="house" aria-labelledby="house-title">
+  <div class="top"><h2 id="house-title">The house</h2><button id="close" type="button">Close</button></div>
+  <div id="photos" tabindex="0" role="group" aria-label="Photos of the house">
+    <figure><img data-src="house/front.webp" width="1280" height="960" alt="The front lawn"><figcaption>The front lawn</figcaption></figure>
+    <figure><img data-src="house/porch.webp" width="1280" height="960" alt="Porch lights at night"><figcaption>Porch lights at night</figcaption></figure>
+    <figure><img data-src="house/patio.webp" width="720" height="960" alt="The covered patio"><figcaption>The covered patio</figcaption></figure>
+    <figure><img data-src="house/firepit.webp" width="720" height="960" alt="The fire pit"><figcaption>The fire pit</figcaption></figure>
+    <figure><img data-src="house/living.webp" width="720" height="960" alt="Living room"><figcaption>Living room</figcaption></figure>
+    <figure><img data-src="house/kitchen.webp" width="720" height="960" alt="Kitchen"><figcaption>Kitchen</figcaption></figure>
+    <figure><img data-src="house/dining.webp" width="720" height="960" alt="Dining room"><figcaption>Dining room</figcaption></figure>
+    <figure><img data-src="house/sunset.webp" width="1280" height="960" alt="Sunset over the field"><figcaption>Sunset over the field</figcaption></figure>
+  </div>
+  <div class="arrows"><button id="prev" type="button">Back</button><button id="next" type="button">More photos</button></div>
+  <h3>Tecumseh, Oklahoma</h3>
+  <p>About 45 minutes from Norman and 55 minutes from Oklahoma City. The circle shows the area. Ask Arash for the exact address.</p>
+  <div id="map" role="group" aria-label="Map of the area around the house"></div>
+  <div class="links"><a href="https://www.google.com/maps/search/?api=1&query=35.26142%2C-96.95546" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a href="https://www.airbnb.com/rooms/1605984075487743568" target="_blank" rel="noopener noreferrer">All photos on Airbnb</a></div>
+</dialog>
 <noscript><style>#words{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;display:block!important;padding:20vh 24px;text-align:center}#open,#night{display:none}</style></noscript>
 <script type="module" src="card.js"></script>
 </body>
