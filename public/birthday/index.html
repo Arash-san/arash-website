@@ -110,6 +110,11 @@ button,a{font:inherit;color:inherit}
   <div class="links"><a href="https://www.google.com/maps/search/?api=1&query=35.26142%2C-96.95546" target="_blank" rel="noopener noreferrer">Open in Google Maps</a><a href="https://www.airbnb.com/rooms/1605984075487743568" target="_blank" rel="noopener noreferrer">All photos on Airbnb</a></div>
 </dialog>
 <noscript><style>#words{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;display:block!important;padding:20vh 24px;text-align:center}#open,#night{display:none}</style></noscript>
+<script>
+// Browsers keep this page for 10 minutes. If a newer card is out, load it, once per version.
+(()=>{let busy=0;const look=async()=>{if(busy)return;busy=1;try{const r=await fetch(location.href.split('#')[0],{cache:'reload'}),n=r.ok&&(await r.text()).match(/src="(card\.js\?v=\w+)"/)?.[1],m=document.querySelector('script[type=module]').getAttribute('src');if(n&&n!==m&&sessionStorage.card!==n){sessionStorage.card=n;location.reload();return}}catch{}busy=0};
+look();addEventListener('pageshow',e=>e.persisted&&look());document.addEventListener('visibilitychange',()=>document.hidden||look())})();
+</script>
 <script type="module" src="card.js?v=d5a79832"></script>
 </body>
 </html>
