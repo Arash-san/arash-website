@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://arash-ahmadi.com/birthday/">
 <meta property="og:title" content="You’re invited: Arash’s Birthday">
 <meta property="og:description" content="Saturday, January 16, from 6 PM until midnight. Tap to open the card.">
-<meta property="og:image" content="https://arash-ahmadi.com/birthday/card.jpg?v=6c8451a0">
+<meta property="og:image" content="https://arash-ahmadi.com/birthday/card.jpg?v=39c55506">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg?v=e7b04291" type="image/svg+xml">
@@ -78,7 +78,7 @@ button,a{font:inherit;color:inherit}
   <p>Saturday, January 16, from 6 PM until midnight.</p>
   <p>Tecumseh, Oklahoma, about 45 minutes from Norman.</p>
   <p>Persian dinner, snacks, drinks, games and party games.</p>
-  <p>Preferred dress code: beige tones.</p>
+  <p>Preferred dress code (optional): warm neutral tones. Cream, beige and chocolate brown.</p>
 </main>
 <div id="stage" aria-hidden="true"></div>
 <button id="open" type="button">Open the card</button>
@@ -87,7 +87,7 @@ button,a{font:inherit;color:inherit}
   <input id="time" type="range" min="0" max="360" step="1" value="0" aria-label="Time of night">
   <div class="row">
     <button id="see" type="button">House and map</button>
-    <a href="arash-birthday.ics?v=72b570d5">Add to calendar</a>
+    <a href="arash-birthday.ics?v=5279cf6f">Add to calendar</a>
     <button id="sound" type="button" aria-pressed="true">Sound on</button>
   </div>
 </section>
@@ -115,6 +115,6 @@ button,a{font:inherit;color:inherit}
 (()=>{let busy=0;const look=async()=>{if(busy)return;busy=1;try{const r=await fetch(location.href.split('#')[0],{cache:'reload'}),n=r.ok&&(await r.text()).match(/src="(card\.js\?v=\w+)"/)?.[1],m=document.querySelector('script[type=module]').getAttribute('src');if(n&&n!==m&&sessionStorage.card!==n){sessionStorage.card=n;location.reload();return}}catch{}busy=0};
 look();addEventListener('pageshow',e=>e.persisted&&look());document.addEventListener('visibilitychange',()=>document.hidden||look())})();
 </script>
-<script type="module" src="card.js?v=d5a79832"></script>
+<script type="module" src="card.js?v=a7832afe"></script>
 </body>
 </html>
