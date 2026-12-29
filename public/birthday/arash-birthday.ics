@@ -1,0 +1,13 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//arash-ahmadi.com//birthday//EN
+BEGIN:VEVENT
+UID:birthday-20270116@arash-ahmadi.com
+DTSTAMP:20261229T000000Z
+DTSTART:20270117T000000Z
+DTEND:20270117T060000Z
+SUMMARY:Arash's Birthday
+LOCATION:Tecumseh\, Oklahoma
+URL:https://arash-ahmadi.com/birthday/
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#22b8aa">
+<title>You’re invited: Arash’s Birthday</title>
+<meta name="description" content="Saturday, January 16, from 6 PM until midnight.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://arash-ahmadi.com/birthday/">
+<meta property="og:title" content="You’re invited: Arash’s Birthday">
+<meta property="og:description" content="Saturday, January 16, from 6 PM until midnight. Tap to open the card.">
+<meta property="og:image" content="https://arash-ahmadi.com/birthday/card.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="lalezar.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Lalezar;src:url(lalezar.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Lalezar;src:url(lalezar-fa.woff2) format("woff2");unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Markazi;src:url(markazi.woff2) format("woff2");font-weight:400 700}
+:root{--table:#22b8aa;--paper:#fff4dc;--lapis:#14246f;--saffron:#ffb521}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--table);color:var(--paper);font:500 1.25rem/1.2 Markazi,Georgia,serif;-webkit-tap-highlight-color:transparent}
+#stage,#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage{opacity:0;transition:opacity .5s}.ready #stage{opacity:1}
+button,a{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
+#open{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);border:0;cursor:pointer;white-space:nowrap;background:var(--paper);color:var(--lapis);font:400 1.6rem/1 Lalezar,sans-serif;padding:.62em 1.3em .5em;border-radius:.5em;box-shadow:0 5px 0 #0a5a5c;opacity:0;transition:opacity .4s,transform .15s,box-shadow .15s}
+.ready #open{opacity:1}#open:active{transform:translate(-50%,4px);box-shadow:0 1px 0 #0a5a5c}
+.open #open{opacity:0;pointer-events:none}
+#night{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,560px);padding:0 22px calc(14px + env(safe-area-inset-bottom));opacity:0;transition:opacity .8s}
+.done #night{opacity:1}
+.ends{display:flex;justify-content:space-between;align-items:baseline;font-size:1.3rem}
+#clock{font:400 1.75rem/1 Lalezar,sans-serif;color:#fff;min-width:7ch;text-align:center}
+#time{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:none;cursor:pointer;display:block;touch-action:pan-y}
+#time::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#ffc04a,#dd5f8c 32%,#4656c4 64%,#101f70)}
+#time::-moz-range-track{height:12px;border-radius:6px;background:linear-gradient(90deg,#ffc04a,#dd5f8c 32%,#4656c4 64%,#101f70)}
+#time::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-10px;border-radius:50%;border:0;background:radial-gradient(circle at 34% 38%,#f0d288 0 12%,transparent 13%),radial-gradient(circle at 66% 62%,#f0d288 0 9%,transparent 10%),#fff0c0;box-shadow:0 2px 6px #0427}
+#time::-moz-range-thumb{width:32px;height:32px;border-radius:50%;border:0;background:#fff0c0;box-shadow:0 2px 6px #0427}
+.row{display:flex;justify-content:center;gap:2px 15px;flex-wrap:wrap;font-size:1.06rem}
+.row a,.row button{background:none;border:0;cursor:pointer;padding:9px 0;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.row button{min-width:4em}
+#words:not(.x){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.plain,.plain body{overflow:auto}.plain #open,.plain #night label,.plain .ends,.plain #time,.plain #sound{display:none}
+.plain #words{position:static;width:auto;height:auto;clip-path:none;padding:14vh 24px 0;text-align:center;font-size:1.5rem}
+.plain #words h1{font:400 3.4rem/1 Lalezar,sans-serif;margin-bottom:.4em}.plain #words p{margin-bottom:.6em}
+.plain #night{opacity:1;position:static;transform:none;margin:auto;transition:none}
+@media (max-height:560px){#night{padding-bottom:4px}#time{height:32px}.row a,.row button{padding:3px 0}#open{bottom:12px;font-size:1.3rem}}
+</style>
+</head>
+<body>
+<main id="words" hidden>
+  <h1>Arash’s Birthday</h1>
+  <p>You’re invited. <span lang="fa" dir="rtl">بفرمایید</span></p>
+  <p>Saturday, January 16, from 6 PM until midnight.</p>
+  <p>Persian dinner, snacks, drinks, games and party games.</p>
+</main>
+<div id="stage" aria-hidden="true"></div>
+<button id="open" type="button">Open the card</button>
+<section id="night" aria-label="The night" inert>
+  <div class="ends"><span>6 PM</span><output id="clock" for="time">6:00 PM</output><span>Midnight</span></div>
+  <input id="time" type="range" min="0" max="360" step="1" value="0" aria-label="Time of night">
+  <div class="row">
+    <a href="https://www.airbnb.com/rooms/1605984075487743568" target="_blank" rel="noopener noreferrer">See the house</a>
+    <a href="arash-birthday.ics">Add to calendar</a>
+    <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  </div>
+</section>
+<noscript><style>#words{position:static!important;width:auto!important;height:auto!important;clip-path:none!important;display:block!important;padding:20vh 24px;text-align:center}#open,#night{display:none}</style></noscript>
+<script type="module" src="card.js"></script>
+</body>
+</html>
