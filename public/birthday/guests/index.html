@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14246f">
+<title>Who checked in</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Lalezar;src:url(../lalezar.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Markazi;src:url(../markazi.woff2) format("woff2");font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+body{background:#fff4dc;color:#14246f;font:500 1.35rem/1.25 Markazi,Georgia,serif;-webkit-text-size-adjust:100%}
+header{background:#14246f;color:#fff4dc;padding:calc(20px + env(safe-area-inset-top)) 0 18px}
+header>div,main{width:min(100%,640px);margin:auto;padding-inline:20px}
+h1{font:400 1.6rem/1 Lalezar,sans-serif}
+#count{font:400 4rem/1 Lalezar,sans-serif;color:#ffb521;margin-top:10px}
+#state{font-size:1.1rem;min-height:1.3em}
+main{padding-block:8px 40px}
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;gap:14px;border-bottom:1px solid #14246f33;padding:8px 0;min-height:60px}
+.n{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere;font-size:1.5rem;font-weight:700}
+.t{white-space:nowrap}
+button{font:inherit;font-size:1.1rem;color:#a8102f;background:none;border:0;cursor:pointer;min-height:44px;padding:0 0 0 6px;text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid #ffb521;outline-offset:2px}
+#msg{padding:28px 0;font-size:1.4rem}
+</style>
+</head>
+<body>
+<header><div><h1>Who checked in</h1><p id="count">&nbsp;</p><p id="state" role="status">Loading…</p></div></header>
+<main><p id="msg" hidden></p><ul id="list"></ul></main>
+<script>
+// Private: the key is the part of the address after #, which browsers never send to the web server of this page.
+const API=window.PARTY_API||'https://meet.arash-ahmadi.com',$=s=>document.querySelector(s),K='birthdayGuestsKey';
+let key=location.hash.slice(1),shown='';
+try{key?localStorage.setItem(K,key):key=localStorage.getItem(K)||''}catch{}
+const day=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric'}),hour=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'});
+const call=async(path,method='GET')=>{const r=await fetch(API+'/api/party/admin'+path,{method,headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout?.(12000)}),j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{code:r.status});return j};
+const say=t=>{$('#msg').hidden=!t;$('#msg').textContent=t};
+function draw(g){
+  $('#count').textContent=g.length;$('#state').textContent=(g.length===1?'guest':'guests')+' checked in. Updated '+hour.format(new Date())+'.';
+  say(g.length?'':'Nobody has checked in yet. Names show up here by themselves.');
+  const s=JSON.stringify(g);if(s===shown)return;shown=s;
+  $('#list').replaceChildren(...g.map(x=>{const li=document.createElement('li'),n=document.createElement('span'),t=document.createElement('time'),b=document.createElement('button'),at=new Date(x.at);
+    n.className='n';n.dir='auto';n.textContent=x.name;t.className='t';t.dateTime=x.at;t.textContent=day.format(at)+', '+hour.format(at);b.textContent='Remove';b.setAttribute('aria-label','Remove '+x.name);
+    b.onclick=async()=>{if(!confirm('Remove '+x.name+' from the list?'))return;b.disabled=true;try{await call('/'+x.id,'DELETE');await load()}catch(e){b.disabled=false;$('#state').textContent='Could not remove. Try again.'}};
+    li.append(n,t,b);return li}));
+}
+let busy=0,stop=0;
+async function load(){
+  if(stop)return;if(!key){$('#state').textContent='';say('This page is private. Open it with your private link.');return}
+  try{draw((await call('')).guests)}catch(e){if(e.code===401){stop=1;$('#list').replaceChildren();$('#count').textContent='';$('#state').textContent='';say('This page is private. Open it with your private link.')}else $('#state').textContent=(e.code?e.message:'No connection.')+' Trying again by itself.'}
+}
+const tick=async()=>{if(busy||document.hidden)return;busy=1;await load();busy=0};
+tick();setInterval(tick,8000);document.addEventListener('visibilitychange',tick);
+addEventListener('hashchange',()=>location.reload());
+</script>
+</body>
+</html>
